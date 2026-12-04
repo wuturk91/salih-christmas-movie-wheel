@@ -45,9 +45,9 @@ a { color: var(--frost); }
 [hidden] { display: none !important; }
 
 /* ---------- Sky: stars + aurora ---------- */
-.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.sky { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 
-.stars { position: absolute; inset: -50%; background-repeat: repeat; animation: twinkle 6s ease-in-out infinite alternate; }
+.stars { position: absolute; top: -50%; right: -50%; bottom: -50%; left: -50%; background-repeat: repeat; animation: twinkle 6s ease-in-out infinite alternate; }
 .stars.s1 {
   background-image:
     radial-gradient(1px 1px at 20px 30px, #fff 60%, transparent),
@@ -85,8 +85,8 @@ a { color: var(--frost); }
 @keyframes drift1 { from { transform: translate(0, 0) rotate(-6deg) scaleX(1); } to { transform: translate(12vw, 4vh) rotate(5deg) scaleX(1.25); } }
 @keyframes drift2 { from { transform: translate(0, 0) rotate(8deg); } to { transform: translate(-14vw, 6vh) rotate(-4deg) scaleX(1.2); } }
 
-#snow { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
-#confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+#snow { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; pointer-events: none; }
+#confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 80; pointer-events: none; }
 
 /* ---------- Demo banner ---------- */
 .demo-banner {
@@ -156,7 +156,7 @@ a { color: var(--frost); }
 .cd-caption.party { font-family: var(--display); font-size: clamp(1.4rem, 5vw, 2.2rem); color: var(--gold); }
 
 .treeline { position: relative; height: clamp(110px, 18vw, 200px); margin: 10px -20px 0; }
-.treeline svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.treeline svg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
 
 /* ---------- Layout ---------- */
 main { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 28px) 40px; }
@@ -199,7 +199,7 @@ main { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; paddin
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 .card::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  content: ""; position: absolute; top: -1px; right: -1px; bottom: -1px; left: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
   background: linear-gradient(135deg, rgba(255, 255, 255, .5), transparent 35%, transparent 65%, rgba(143, 202, 255, .45));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
@@ -317,7 +317,7 @@ input:focus { border-color: var(--frost); box-shadow: 0 0 0 4px rgba(143, 202, 2
   border-radius: 50%;
 }
 .wheel-wrap::before {
-  content: ""; position: absolute; inset: -6%; border-radius: 50%; z-index: -1;
+  content: ""; position: absolute; top: -6%; right: -6%; bottom: -6%; left: -6%; border-radius: 50%; z-index: -1;
   background: radial-gradient(closest-side, rgba(143, 202, 255, .45), rgba(169, 139, 255, .18) 70%, transparent);
   filter: blur(14px);
   animation: halo 3.5s ease-in-out infinite alternate;
@@ -407,7 +407,7 @@ body.spinning .ticker { color: #fff; }
 .film-open:focus-visible { outline: 3px solid var(--frost); outline-offset: -3px; }
 .poster { position: relative; aspect-ratio: 2 / 3; background: #0d1d45; overflow: hidden; }
 .poster img { width: 100%; height: 100%; object-fit: cover; }
-.poster-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; font-family: var(--heading); font-weight: 700; font-size: 1.05rem; line-height: 1.2; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
+.poster-fallback { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; padding: 12px; text-align: center; font-family: var(--heading); font-weight: 700; font-size: 1.05rem; line-height: 1.2; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
 .film-body { padding: 10px 12px 12px; }
 .film-title { font-weight: 800; line-height: 1.25; font-size: .98rem; }
 .film-meta { color: var(--muted); font-size: .8rem; margin-top: 2px; }
@@ -447,7 +447,7 @@ body.spinning .ticker { color: #fff; }
 }
 .is-admin .admin-x { display: grid; place-items: center; }
 .admin-x:hover { background: #b33a5a; }
-.confirm-box { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; gap: 10px; padding: 12px; text-align: center; background: rgba(6, 12, 34, .88); backdrop-filter: blur(4px); font-weight: 800; }
+.confirm-box { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: grid; place-content: center; gap: 10px; padding: 12px; text-align: center; background: rgba(6, 12, 34, .88); backdrop-filter: blur(4px); font-weight: 800; }
 .confirm-box .row { display: flex; gap: 8px; justify-content: center; }
 .confirm-box button { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(200, 225, 255, .12); cursor: pointer; font-weight: 800; }
 .confirm-box .yes { background: #c0395c; border-color: #e0567a; }
@@ -466,7 +466,7 @@ body.spinning .ticker { color: #fff; }
 .is-admin .admin-on { display: inline; }
 
 /* ---------- Overlays ---------- */
-.overlay { position: fixed; inset: 0; z-index: 50; }
+.overlay { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; }
 .modal { display: grid; place-items: center; padding: 20px; background: rgba(2, 6, 20, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade .2s ease-out; }
 @keyframes fade { from { opacity: 0; } }
 .modal-card { width: min(420px, 100%); background: linear-gradient(160deg, rgba(30, 55, 115, .95), rgba(12, 26, 66, .97)); }
@@ -478,14 +478,14 @@ body.spinning .ticker { color: #fff; }
 .trailer-frame { position: relative; width: min(1100px, 100%); }
 .trailer-frame .close-x { top: -50px; right: 0; }
 .trailer-ratio { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); background: #000; }
-.trailer-ratio iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.trailer-ratio iframe { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; border: 0; }
 
 /* ---------- Reveal (full page film view) ---------- */
 .reveal { background: var(--night-1); animation: revealIn .6s cubic-bezier(.2, .8, .2, 1); }
 @keyframes revealIn { from { opacity: 0; transform: scale(1.04); } }
-.reveal-bg { position: absolute; inset: 0; background-size: cover; background-position: center top; filter: blur(6px) saturate(1.1); transform: scale(1.06); opacity: .5; }
-.reveal::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(4, 10, 30, .55) 0%, rgba(4, 10, 30, .82) 45%, var(--night-1) 100%); }
-.reveal-scroll { position: absolute; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.reveal-bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-size: cover; background-position: center top; filter: blur(6px) saturate(1.1); transform: scale(1.06); opacity: .5; }
+.reveal::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; background: linear-gradient(180deg, rgba(4, 10, 30, .55) 0%, rgba(4, 10, 30, .82) 45%, var(--night-1) 100%); }
+.reveal-scroll { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .reveal .close-x { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 14px; }
 .reveal-inner { max-width: 1100px; margin: 0 auto; padding: calc(60px + env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 60px; }
 
@@ -508,7 +508,7 @@ body.spinning .ticker { color: #fff; }
 @keyframes posterIn { from { opacity: 0; transform: translateY(30px) rotate(-4deg) scale(.9); } }
 .reveal-poster img { width: 100%; height: 100%; object-fit: cover; }
 .winner .reveal-poster::after {
-  content: ""; position: absolute; inset: 0;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%);
   background-size: 250% 100%; animation: shine 2.4s 1s ease-in-out 2 both;
 }
@@ -638,6 +638,17 @@ body.spinning .weight-switch { opacity: .5; pointer-events: none; }
 .lite .btn::after { animation: none; display: none; }
 .lite * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .lite .modal { background: rgba(2, 6, 20, .88); }
+
+/* Older browsers (many TVs) without aspect-ratio: keep posters, cast photos
+   and the trailer the right shape the old-fashioned way. */
+@supports not (aspect-ratio: 1 / 1) {
+  .poster { height: 0; padding-top: 150%; }
+  .poster img { position: absolute; top: 0; left: 0; }
+  .trailer-ratio { height: 0; padding-top: 56.25%; }
+  .reveal-poster img { height: auto; }
+  .reveal-poster .poster-fallback { position: relative; min-height: 450px; }
+  .cast-photo { height: 174px; }
+}
 
 /* Big screens (TVs): a little more room so text reads from the sofa */
 @media (min-width: 1600px) and (min-height: 850px) {
