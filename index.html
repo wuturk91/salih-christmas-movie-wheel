@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Salih (and Spain) Christmas Movie Wheel</title>
+  <meta name="description" content="Suggest a film for the family Christmas movie night, then spin the wheel.">
+  <meta name="theme-color" content="#050b1f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div class="stars s1"></div>
+    <div class="stars s2"></div>
+    <div class="stars s3"></div>
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="aurora a3"></div>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div id="demo-banner" class="demo-banner" hidden></div>
+
+  <header class="hero">
+    <p class="eyebrow">The Salih <span class="amp">(and Spain)</span></p>
+    <h1 class="title"><span>Christmas</span> <span>Movie Wheel</span></h1>
+    <p class="subtitle">Suggest a film. The Wheelmaster spins. Fate picks tonight's movie.</p>
+
+    <div class="countdown" id="countdown">
+      <div class="cd-tile"><span class="cd-num" data-unit="d">00</span><span class="cd-label">days</span></div>
+      <div class="cd-tile"><span class="cd-num" data-unit="h">00</span><span class="cd-label">hours</span></div>
+      <div class="cd-tile"><span class="cd-num" data-unit="m">00</span><span class="cd-label">mins</span></div>
+      <div class="cd-tile"><span class="cd-num" data-unit="s">00</span><span class="cd-label">secs</span></div>
+    </div>
+    <p class="cd-caption" id="cd-caption">until Christmas Day</p>
+
+    <div class="treeline" id="treeline" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="card suggest" id="suggest" aria-labelledby="suggest-title">
+      <h2 id="suggest-title">Suggest a film</h2>
+      <p class="card-intro">Start typing and pick your film from the list. If it's already on the wheel, we'll add your name to it.</p>
+      <form id="suggest-form" autocomplete="off" novalidate>
+        <div class="fields-row">
+        <label class="field field-name">
+          <span class="field-label">Your name</span>
+          <input id="name" name="name" type="text" maxlength="40" placeholder="e.g. Nan" autocomplete="given-name" required>
+        </label>
+
+        <div class="field field-film">
+          <label class="field-label" for="search">Film</label>
+          <div class="combo">
+            <span class="combo-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <input id="search" type="text" placeholder="Search for a film…" role="combobox"
+                   aria-autocomplete="list" aria-expanded="false" aria-controls="results" spellcheck="false">
+            <span class="combo-spinner" id="combo-spinner" hidden></span>
+            <ul id="results" class="results" role="listbox" hidden></ul>
+          </div>
+        </div>
+        </div>
+
+        <div id="picked" class="picked" hidden></div>
+
+        <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+          <span>Add to the wheel</span>
+        </button>
+      </form>
+    </section>
+
+    <a class="wheel-cta" href="wheel.html">
+      <span class="wheel-cta-icon" aria-hidden="true">❄</span>
+      <span class="wheel-cta-text">
+        <strong>Go to the wheel</strong>
+        <small><span id="cta-count">The films are</span> waiting for the Wheelmaster's spin</small>
+      </span>
+      <span class="wheel-cta-arrow" aria-hidden="true">→</span>
+    </a>
+
+    <section class="films" aria-labelledby="onwheel-title">
+      <h2 id="onwheel-title">On the wheel <span class="count" id="count"></span></h2>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="films watched" id="watched-section" aria-labelledby="watched-title" hidden>
+      <h2 id="watched-title">Watched this Christmas</h2>
+      <div class="grid grid-small" id="watched-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="admin-bar">
+      <span class="admin-on">✨ Wheelmaster mode</span>
+      <button type="button" class="link-btn" id="admin-btn">Wheelmaster sign in</button>
+    </p>
+    <p class="credits">
+      Film data and images from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>.
+      This site uses the TMDB API but is not endorsed or certified by TMDB.
+      UK streaming info from <a href="https://www.justwatch.com/uk" target="_blank" rel="noopener">JustWatch</a>.
+    </p>
+    <p class="made">Made with love (and a lot of snow) for the Salih and Spain families. Merry Christmas!</p>
+  </footer>
+
+  <div class="overlay reveal" id="reveal" role="dialog" aria-modal="true" aria-label="Film details" hidden></div>
+
+  <div class="overlay modal" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
+    <form class="modal-card card" id="login-form">
+      <button type="button" class="close-x" data-close aria-label="Close">×</button>
+      <h2 id="login-title">Wheelmaster sign in</h2>
+      <p class="card-intro" id="login-hint">Only the Wheelmaster can spin the wheel and remove films.</p>
+      <label class="field"><span class="field-label">Email</span><input id="login-email" type="email" autocomplete="username" required></label>
+      <label class="field"><span class="field-label">Password</span><input id="login-password" type="password" autocomplete="current-password" required></label>
+      <p class="form-error" id="login-error" hidden></p>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+  </div>
+
+  <div class="overlay modal trailer-modal" id="trailer-modal" role="dialog" aria-modal="true" aria-label="Trailer" hidden>
+    <div class="trailer-frame">
+      <button type="button" class="close-x" data-close aria-label="Close trailer">×</button>
+      <div class="trailer-ratio" id="trailer-slot"></div>
+    </div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

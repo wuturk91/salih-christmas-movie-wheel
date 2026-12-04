@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Salih (and Spain) Christmas Movie Wheel</title>
+  <meta name="theme-color" content="#050b1f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="wheel-page">
+  <div class="sky" aria-hidden="true">
+    <div class="stars s1"></div>
+    <div class="stars s2"></div>
+    <div class="stars s3"></div>
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="aurora a3"></div>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div class="wp-shell">
+    <header class="wp-top">
+      <a class="wp-back" href="./">← <span>Suggest a film</span></a>
+      <p class="wp-title"><span class="eyebrow">The Salih <span class="amp">(and Spain)</span></span><span class="wp-name">Christmas Movie Wheel</span></p>
+      <button type="button" class="wp-fs" id="fs-btn" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </header>
+
+    <section class="wheel-section" id="wheel-section" aria-label="The wheel">
+      <div class="wheel-stage">
+        <div class="wheel-wrap" id="wheel-wrap">
+          <div class="pointer" id="pointer" aria-hidden="true"></div>
+          <canvas id="wheel" aria-hidden="true"></canvas>
+          <button type="button" class="hub" id="hub" aria-label="Spin the wheel">
+            <span class="hub-flake" aria-hidden="true">❄</span>
+          </button>
+        </div>
+      </div>
+      <div class="wp-controls">
+        <p class="ticker" id="ticker" aria-live="off">&nbsp;</p>
+        <button type="button" class="btn btn-spin" id="spin-btn">Spin the wheel</button>
+        <p class="spin-note" id="spin-note"></p>
+        <p class="admin-bar">
+          <span class="admin-on">✨ Wheelmaster mode</span>
+          <button type="button" class="link-btn" id="admin-btn">Wheelmaster sign in</button>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay reveal" id="reveal" role="dialog" aria-modal="true" aria-label="Film details" hidden></div>
+
+  <div class="overlay modal" id="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
+    <form class="modal-card card" id="login-form">
+      <button type="button" class="close-x" data-close aria-label="Close">×</button>
+      <h2 id="login-title">Wheelmaster sign in</h2>
+      <p class="card-intro" id="login-hint">Only the Wheelmaster can spin the wheel and remove films.</p>
+      <label class="field"><span class="field-label">Email</span><input id="login-email" type="email" autocomplete="username" required></label>
+      <label class="field"><span class="field-label">Password</span><input id="login-password" type="password" autocomplete="current-password" required></label>
+      <p class="form-error" id="login-error" hidden></p>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+  </div>
+
+  <div class="overlay modal trailer-modal" id="trailer-modal" role="dialog" aria-modal="true" aria-label="Trailer" hidden>
+    <div class="trailer-frame">
+      <button type="button" class="close-x" data-close aria-label="Close trailer">×</button>
+      <div class="trailer-ratio" id="trailer-slot"></div>
+    </div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
