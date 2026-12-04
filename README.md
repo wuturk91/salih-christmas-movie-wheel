@@ -25,7 +25,7 @@ Open http://127.0.0.1:8765. With `js/config.js` empty it runs in preview mode, u
 
 ### 2. Supabase (10 min)
 1. https://supabase.com > sign in with GitHub > **New project** (region: London). Free plan.
-2. **SQL Editor** > New query > paste all of `supabase/setup.sql` > **Run**.
+2. **SQL Editor** > New query > paste all of `supabase/setup.sql` > **Run**. Then do the same with `supabase/02-settings.sql` (the Wheelmaster's "More names, bigger slice" switch).
 3. **Authentication > Sign In / Providers**: turn **off** "Allow new users to sign up".
 4. **Authentication > Users > Add user > Create new user**: your email + a password, tick **Auto Confirm User**. This is the Wheelmaster account.
 5. **Project Settings > API Keys** (or **Data API**): copy the **Project URL** and the **anon / publishable** key into `js/config.js`.
