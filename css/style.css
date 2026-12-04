@@ -381,8 +381,8 @@ body.spinning .ticker { color: #fff; }
   border: 1px solid var(--glass-border);
   box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
   transition: transform .25s, box-shadow .25s;
-  animation: rise .5s ease-out both;
 }
+.film-card.is-new { animation: rise .5s ease-out both; }
 .film-card:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: 0 18px 40px rgba(0, 0, 0, .45), 0 0 24px rgba(143, 202, 255, .25); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 .film-open { all: unset; cursor: pointer; display: block; }
@@ -396,6 +396,29 @@ body.spinning .ticker { color: #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .chip { font-size: .74rem; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: rgba(143, 202, 255, .16); color: var(--ice); border: 1px solid rgba(143, 202, 255, .25); }
 .chips-label { width: 100%; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+
+/* "Suggested by" and "Add my name" always sit along the bottom of every card */
+.film-foot { margin-top: auto; padding: 0 12px 12px; }
+.film-foot .chips { margin-top: 0; }
+.metoo {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; margin-top: 10px; padding: 7px 10px;
+  border-radius: 99px; border: 1px dashed rgba(255, 217, 138, .55);
+  background: rgba(255, 217, 138, .08); color: var(--gold);
+  font: inherit; font-size: .78rem; font-weight: 800; letter-spacing: .02em;
+  cursor: pointer; transition: background .2s, border-color .2s, transform .15s;
+}
+.metoo:hover { background: rgba(255, 217, 138, .18); border-style: solid; }
+.metoo:active { transform: scale(.97); }
+.votes {
+  position: absolute; left: 8px; bottom: 8px; z-index: 1;
+  padding: 3px 9px; border-radius: 99px;
+  font-size: .78rem; font-weight: 900; color: #3a2600;
+  background: radial-gradient(circle at 30% 30%, #fff6dc, #ffd98a 55%, #d9a23c);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+}
+.join-film { margin: 0 0 16px; }
+.join-film .thumb { position: relative; }
 
 .admin-x {
   position: absolute; top: 8px; right: 8px; z-index: 2;
@@ -546,14 +569,32 @@ body.spinning .ticker { color: #fff; }
 .wheel-page .wheel-section { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; }
 .wheel-page .wheel-stage { flex: 1; min-height: 0; width: 100%; align-items: center; padding-top: clamp(26px, 5vh, 50px); }
 /* Wheel fills whatever space is left above the controls */
-.wheel-page .wheel-wrap { width: min(90vw, calc(100dvh - 290px)); max-width: 980px; min-width: 240px; }
+.wheel-page .wheel-wrap { width: min(90vw, calc(100dvh - 300px)); max-width: 980px; min-width: 240px; }
+.wheel-page.is-admin .wheel-wrap { width: min(90vw, calc(100dvh - 340px)); }
+
+/* Weighted wheel: the Wheelmaster's switch, and a note for everyone else */
+.weight-note { margin: 4px 0 0; font-size: .82rem; color: var(--gold); }
+.is-admin .weight-note { display: none; }
+.weight-switch { display: none; align-items: center; gap: 10px; margin: 10px auto 0; padding: 6px 14px 6px 6px; border-radius: 99px; background: rgba(200, 225, 255, .08); border: 1px solid var(--glass-border); cursor: pointer; user-select: none; transition: background .25s, border-color .25s, box-shadow .25s; }
+.is-admin .weight-switch { display: inline-flex; }
+.weight-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.ws-track { position: relative; width: 52px; height: 28px; border-radius: 99px; background: rgba(6, 15, 41, .7); border: 1px solid rgba(200, 225, 255, .3); transition: background .3s, border-color .3s; }
+.ws-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; line-height: 1; color: #0e2e66; background: radial-gradient(circle at 35% 30%, #fff, #cfe6ff 50%, #8fbff0); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), background .3s; }
+.ws-text { font-weight: 800; font-size: .88rem; color: var(--muted); transition: color .25s; }
+.weight-switch.on { border-color: rgba(255, 217, 138, .55); background: rgba(255, 217, 138, .1); box-shadow: 0 0 22px rgba(255, 217, 138, .2); }
+.weight-switch.on .ws-track { background: linear-gradient(135deg, #d9a23c, #ffd98a); border-color: #ffe7b0; }
+.weight-switch.on .ws-knob { transform: translateX(24px) rotate(180deg); background: radial-gradient(circle at 35% 30%, #fff, #fff1cc 55%, #ffd98a); color: #8a5a00; }
+.weight-switch.on .ws-text { color: var(--gold); }
+.weight-switch:focus-within { outline: 3px solid var(--frost); outline-offset: 2px; }
+body.spinning .weight-switch { opacity: .5; pointer-events: none; }
 .wp-controls { flex: none; text-align: center; padding-bottom: 14px; }
 .wheel-page .ticker { margin: 10px auto 8px; font-size: clamp(1.2rem, 3.6vw, 2rem); max-width: 90vw; }
 .wheel-page .spin-note { margin-top: 8px; }
 .wheel-page .admin-bar { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
 @media (max-height: 560px) {
   .wp-title .eyebrow { display: none; }
-  .wheel-page .wheel-wrap { width: min(94vw, calc(100dvh - 190px)); }
+  .wheel-page .wheel-wrap, .wheel-page.is-admin .wheel-wrap { width: min(94vw, calc(100dvh - 200px)); }
+  .weight-note { display: none; }
   .wheel-page .spin-note { display: none; }
 }
 

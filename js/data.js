@@ -68,6 +68,17 @@ async function supabaseStore(cfg) {
       check(await sb.from("films").delete().eq("id", id));
     },
 
+    // Settings live in their own table (supabase/02-settings.sql).
+    // If that hasn't been run yet, everything reads as "off".
+    async getSettings() {
+      const { data, error } = await sb.from("settings").select("key,value");
+      if (error) return {};
+      return Object.fromEntries(data.map((r) => [r.key, r.value]));
+    },
+    async setSetting(key, value) {
+      check(await sb.from("settings").upsert({ key, value, updated_at: new Date().toISOString() }));
+    },
+
     onChange(cb) {
       let t;
       const fire = () => {
@@ -77,14 +88,18 @@ async function supabaseStore(cfg) {
       sb.channel("wheel")
         .on("postgres_changes", { event: "*", schema: "public", table: "films" }, fire)
         .on("postgres_changes", { event: "*", schema: "public", table: "suggestions" }, fire)
+        .on("postgres_changes", { event: "*", schema: "public", table: "settings" }, fire)
         .subscribe();
       document.addEventListener("visibilitychange", () => !document.hidden && fire());
       setInterval(() => !document.hidden && fire(), 45000); // safety net if live updates drop
     },
 
     onAuth(cb) {
-      sb.auth.getSession().then(({ data }) => cb(!!data.session));
-      sb.auth.onAuthStateChange((_event, session) => cb(!!session));
+      // Token refreshes also fire here; only pass on real sign-in changes.
+      let last;
+      const emit = (v) => { if (v !== last) { last = v; cb(v); } };
+      sb.auth.getSession().then(({ data }) => emit(!!data.session));
+      sb.auth.onAuthStateChange((_event, session) => emit(!!session));
     },
     async signIn(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -124,6 +139,8 @@ function localStore() {
   let data;
   try { data = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { data = seed(); }
   let admin = localStorage.getItem(ADMIN_KEY) === "1";
+  const SETTINGS_KEY = KEY + "-settings";
+  const readSettings = () => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch { return {}; } };
 
   const emit = () => listeners.forEach((f) => f());
   const save = () => {
@@ -136,7 +153,7 @@ function localStore() {
     if (e.key === KEY) {
       try { data = JSON.parse(e.newValue) || seed(); } catch { data = seed(); }
       emit();
-    }
+    } else if (e.key === SETTINGS_KEY) emit();
   });
 
   return {
@@ -170,6 +187,11 @@ function localStore() {
     async unwatch(id) { const f = find(id); if (f) { f.watchedAt = null; save(); } },
     async updateDetails(id, details) { const f = find(id); if (f) { f.details = details; save(); } },
     async remove(id) { data.films = data.films.filter((f) => f.id !== id); save(); },
+    async getSettings() { return readSettings(); },
+    async setSetting(key, value) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), [key]: value }));
+      emit();
+    },
     onChange(cb) { listeners.add(cb); },
     onAuth(cb) { authListeners.add(cb); cb(admin); },
     async signIn() {

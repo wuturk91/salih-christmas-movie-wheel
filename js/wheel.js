@@ -20,11 +20,17 @@ export class Wheel {
     this.highlightIndex = null;
     this.lastIndex = -1;
     this.idleDrift = true;
+    this.weights = [];   // slice sizes as shown right now
+    this.starts = [];    // angle where each slice begins (0 = top, clockwise)
+    this.sizes = [];     // angle each slice covers
+    this.morph = null;   // slices gliding to new sizes
+    this.showCounts = false;
 
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
     let prev = performance.now();
     const loop = (now) => {
+      if (this.morph) this.stepMorph(now);
       // A very slow idle rotation keeps the wheel alive between spins.
       if (!this.spinning && this.idleDrift && this.highlightIndex == null && this.films.length > 1) {
         this.angle += (now - prev) * 0.00004;
@@ -48,9 +54,23 @@ export class Wheel {
     this.buildFace();
   }
 
-  /** films: [{ id, title, poster (url or null), hue? }] */
-  setFilms(films) {
+  /**
+   * films: [{ id, title, poster (url or null), weight?, count? }]
+   * weight sets the slice size (default 1). With animate, the slices glide
+   * to their new sizes when the same films are already on the wheel.
+   */
+  setFilms(films, { animate = false, showCounts = false } = {}) {
+    const target = films.map((f) => Math.max(0.0001, f.weight ?? 1));
+    const sameFilms = films.length === this.films.length && films.every((f, i) => f.id === this.films[i].id);
+    this.showCounts = showCounts;
+    if (animate && sameFilms && films.length > 1) {
+      this.morph = { from: this.weights.slice(), to: target, t0: performance.now(), ms: 900 };
+    } else {
+      this.morph = null;
+      this.weights = target;
+    }
     this.films = films;
+    this.layout();
     for (const f of films) {
       if (f.poster && !this.images.has(f.poster)) {
         const im = new Image();
@@ -73,12 +93,36 @@ export class Wheel {
     });
   }
 
+  layout() {
+    const total = this.weights.reduce((s, w) => s + w, 0) || 1;
+    let acc = 0;
+    this.starts = [];
+    this.sizes = [];
+    for (const w of this.weights) {
+      const a = (w / total) * TAU;
+      this.starts.push(acc);
+      this.sizes.push(a);
+      acc += a;
+    }
+  }
+
+  stepMorph(now) {
+    const m = this.morph;
+    const x = Math.min(1, (now - m.t0) / m.ms);
+    const p = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    this.weights = m.to.map((w, i) => (m.from[i] ?? w) + (w - (m.from[i] ?? w)) * p);
+    if (x >= 1) { this.weights = m.to.slice(); this.morph = null; }
+    this.layout();
+    this.buildFace();
+    this.checkTick();
+  }
+
   currentIndex() {
     const n = this.films.length;
     if (!n) return -1;
-    const a = TAU / n;
     const off = (((-this.angle) % TAU) + TAU) % TAU;
-    return Math.floor(off / a) % n;
+    for (let i = n - 1; i >= 0; i--) if (off >= this.starts[i]) return i;
+    return 0;
   }
 
   checkTick() {
@@ -93,10 +137,9 @@ export class Wheel {
 
   /** Spin so `index` lands under the pointer. Resolves when it stops. */
   spin(index, duration = 12000) {
-    const n = this.films.length;
-    const a = TAU / n;
+    if (this.morph) { this.weights = this.morph.to.slice(); this.morph = null; this.layout(); this.buildFace(); }
     const within = 0.18 + Math.random() * 0.64; // never land right on a line
-    const desired = (((TAU - (index + within) * a) % TAU) + TAU) % TAU;
+    const desired = (((TAU - (this.starts[index] + within * this.sizes[index])) % TAU) + TAU) % TAU;
     const base = ((this.angle % TAU) + TAU) % TAU;
     const delta = (((desired - base) % TAU) + TAU) % TAU;
     const turns = 7 + Math.floor(Math.random() * 3);
@@ -154,9 +197,9 @@ export class Wheel {
       return;
     }
 
-    const a = TAU / n;
     for (let i = 0; i < n; i++) {
-      const s = -Math.PI / 2 + i * a;
+      const s = -Math.PI / 2 + this.starts[i];
+      const a = this.sizes[i];
       let c = i % 2;
       if (n % 2 === 1 && n > 1 && i === n - 1) c = 2;
       const [c0, c1] = SLICE_COLOURS[c];
@@ -175,7 +218,7 @@ export class Wheel {
       g.strokeStyle = "rgba(225,240,255,.6)";
       g.lineWidth = Math.max(1, S * 0.003);
       for (let i = 0; i < n; i++) {
-        const s = -Math.PI / 2 + i * a;
+        const s = -Math.PI / 2 + this.starts[i];
         g.beginPath();
         g.moveTo(0, 0);
         g.lineTo(Math.cos(s) * R, Math.sin(s) * R);
@@ -196,6 +239,36 @@ export class Wheel {
     g.beginPath();
     g.arc(0, 0, R * 0.24, 0, TAU);
     g.stroke();
+
+    // Weighted mode: a little gold bauble on each slice showing how many people picked it.
+    if (this.showCounts && n > 1) {
+      for (let i = 0; i < n; i++) {
+        const count = this.films[i].count || 1;
+        const a = this.sizes[i];
+        const rr = R * 0.33;
+        const br = Math.min(R * 0.05, rr * Math.sin(a / 2) * 0.75);
+        if (br < R * 0.022) continue;
+        const mid = -Math.PI / 2 + this.starts[i] + a / 2;
+        const x = Math.cos(mid) * rr;
+        const y = Math.sin(mid) * rr;
+        const bg = g.createRadialGradient(x - br * 0.35, y - br * 0.35, br * 0.1, x, y, br);
+        bg.addColorStop(0, "#fff6dc");
+        bg.addColorStop(0.45, "#ffd98a");
+        bg.addColorStop(1, "#c9922e");
+        g.shadowColor = "rgba(0,0,0,.45)";
+        g.shadowBlur = br * 0.6;
+        g.fillStyle = bg;
+        g.beginPath();
+        g.arc(x, y, br, 0, TAU);
+        g.fill();
+        g.shadowColor = "transparent";
+        g.fillStyle = "#3a2600";
+        g.font = `900 ${br * 1.15}px Nunito, sans-serif`;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(String(count), x, y + br * 0.06);
+      }
+    }
 
     g.restore();
   }
@@ -261,7 +334,7 @@ export class Wheel {
         g.fillText(fit(g, film.title, R * 1.4), 0, -R * 0.55);
       } else {
         g.textAlign = "right";
-        g.fillText(fit(g, film.title, R * 0.62), R * 0.9, 0);
+        g.fillText(fit(g, film.title, R * (this.showCounts ? 0.5 : 0.62)), R * 0.9, 0);
       }
     }
     g.restore();
@@ -281,8 +354,8 @@ export class Wheel {
     g.drawImage(this.face, -c, -c);
     const n = this.films.length;
     if (this.highlightIndex != null && n > 1) {
-      const a = TAU / n;
-      const s = -Math.PI / 2 + this.highlightIndex * a;
+      const a = this.sizes[this.highlightIndex];
+      const s = -Math.PI / 2 + this.starts[this.highlightIndex];
       const pulse = 0.5 + 0.5 * Math.sin(now / 220);
       g.beginPath();
       g.moveTo(0, 0);

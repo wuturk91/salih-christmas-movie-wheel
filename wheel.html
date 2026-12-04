@@ -45,6 +45,12 @@
         <p class="ticker" id="ticker" aria-live="off">&nbsp;</p>
         <button type="button" class="btn btn-spin" id="spin-btn">Spin the wheel</button>
         <p class="spin-note" id="spin-note"></p>
+        <p class="weight-note" id="weight-note" hidden>❄ Bigger slice, bigger chance: sized by how many people suggested each film</p>
+        <label class="weight-switch" id="weight-switch">
+          <input type="checkbox" role="switch">
+          <span class="ws-track" aria-hidden="true"><span class="ws-knob">❄</span></span>
+          <span class="ws-text">More names, bigger slice</span>
+        </label>
         <p class="admin-bar">
           <span class="admin-on">✨ Wheelmaster mode</span>
           <button type="button" class="link-btn" id="admin-btn">Wheelmaster sign in</button>

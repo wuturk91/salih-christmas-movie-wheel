@@ -23,7 +23,12 @@ const state = {
   results: [],
   active: -1,
   confirmId: null,
+  weighted: false,   // Wheelmaster switch: slice size follows how many people suggested a film
+  joinFilmId: null,  // film whose "Add my name" box is open
 };
+const seenCards = new Set(); // cards already shown, so they don't re-animate
+const lastHtml = {};         // last HTML per grid, so unchanged lists aren't redrawn
+let wheelSig = "";
 
 // Two pages share this script: the home page (suggest + list) and wheel.html.
 const IS_WHEEL_PAGE = !!$("#wheel");
@@ -84,14 +89,17 @@ async function init() {
 }
 
 async function refresh() {
+  let settings;
   try {
-    state.films = await store.list();
+    [state.films, settings] = await Promise.all([store.list(), store.getSettings()]);
   } catch (e) {
     console.error(e);
     toast("Couldn't load the films. Check your connection.", "error");
     return;
   }
+  state.weighted = settings?.weighted === true;
   renderGrids();
+  renderWeightUI();
   if (!wheel) return;
   if (state.spinning || state.overlayFilmId != null) state.wheelDirty = true;
   else syncWheel();
@@ -99,13 +107,61 @@ async function refresh() {
 
 const onWheel = () => state.films.filter((f) => !f.watchedAt);
 const watched = () => state.films.filter((f) => f.watchedAt).sort((a, b) => b.watchedAt.localeCompare(a.watchedAt));
+const votes = (f) => Math.max(1, f.suggesters?.length || 0);
 
 function syncWheel() {
   state.wheelDirty = false;
-  state.wheelFilms = onWheel();
-  wheel.setFilms(state.wheelFilms.map((f) => ({ id: f.id, title: f.title, poster: img(f.details.poster, "w342") })));
+  const list = onWheel();
+  // Only redraw the wheel when something on it actually changed.
+  const sig = JSON.stringify([state.weighted, list.map((f) => [f.id, votes(f), f.details.poster])]);
+  if (sig === wheelSig) return;
+  const sameFilms = list.length === state.wheelFilms.length && list.every((f, i) => f.id === state.wheelFilms[i].id);
+  wheelSig = sig;
+  state.wheelFilms = list;
+  wheel.setFilms(
+    list.map((f) => ({
+      id: f.id,
+      title: f.title,
+      poster: img(f.details.poster, "w342"),
+      weight: state.weighted ? votes(f) : 1,
+      count: votes(f),
+    })),
+    { animate: sameFilms, showCounts: state.weighted },
+  );
   updateTicker();
   updateSpinUI();
+}
+
+// ---------- Weighted wheel switch (Wheelmaster only) ----------
+function renderWeightUI() {
+  const box = $("#weight-switch");
+  if (box) {
+    box.querySelector("input").checked = state.weighted;
+    box.classList.toggle("on", state.weighted);
+  }
+  const note = $("#weight-note");
+  if (note) note.hidden = !state.weighted;
+}
+
+if ($("#weight-switch")) {
+  $("#weight-switch input").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    if (!state.admin || state.spinning) { e.target.checked = state.weighted; return; }
+    state.weighted = on;
+    renderWeightUI();
+    if (state.overlayFilmId == null) syncWheel();
+    else state.wheelDirty = true;
+    try {
+      await store.setSetting("weighted", on);
+      toast(on ? "More names, bigger slice ✨" : "Every film gets an equal slice ❄");
+    } catch (err) {
+      console.error(err);
+      state.weighted = !on;
+      renderWeightUI();
+      syncWheel();
+      toast("Couldn't save that. Has the settings step (02-settings.sql) been run in Supabase?", "error");
+    }
+  });
 }
 
 function updateTicker() {
@@ -158,13 +214,27 @@ function renderGrids() {
   const list = onWheel().slice().reverse();
   $("#count").textContent = list.length;
   $("#cta-count").textContent = list.length === 1 ? "1 film is" : `${list.length} films are`;
-  $("#grid").innerHTML = list.length
+  setHtml("grid", list.length
     ? list.map((f, i) => filmCard(f, i)).join("")
-    : `<p class="empty">No films yet. Be the first to suggest one! 🎬</p>`;
+    : `<p class="empty">No films yet. Be the first to suggest one! 🎬</p>`);
 
   const w = watched();
   $("#watched-section").hidden = !w.length;
-  $("#watched-grid").innerHTML = w.map((f, i) => watchedCard(f, i)).join("");
+  setHtml("watched-grid", w.map((f, i) => watchedCard(f, i)).join(""));
+}
+
+// Redraw a grid only if its contents changed, so posters don't blink on quiet refreshes.
+function setHtml(id, html) {
+  if (lastHtml[id] === html) return;
+  lastHtml[id] = html;
+  $(`#${id}`).innerHTML = html;
+}
+
+// New cards rise in; cards already on screen stay put.
+function cardIntro(key, i) {
+  if (seenCards.has(key)) return `class="film-card"`;
+  seenCards.add(key);
+  return `class="film-card is-new" style="animation-delay:${Math.min(i, 12) * 40}ms"`;
 }
 
 function filmCard(f, i) {
@@ -173,25 +243,29 @@ function filmCard(f, i) {
   const confirm = state.confirmId === f.id
     ? `<div class="confirm-box"><span>Remove “${esc(f.title)}”?</span><div class="row"><button class="yes" data-remove-yes="${f.id}">Remove</button><button data-remove-no>Keep</button></div></div>`
     : "";
+  const n = f.suggesters?.length || 0;
   return `
-    <article class="film-card" style="animation-delay:${Math.min(i, 12) * 40}ms">
+    <article ${cardIntro(`w${f.id}`, i)}>
       <button class="admin-x" data-remove="${f.id}" aria-label="Remove ${esc(f.title)}">×</button>
       ${confirm}
       <button class="film-open" data-open="${f.id}" aria-label="More about ${esc(f.title)}">
-        <div class="poster">${posterHtml(f)}</div>
+        <div class="poster">${posterHtml(f)}${n > 1 ? `<span class="votes" title="${n} people suggested this">${n} ❄</span>` : ""}</div>
         <div class="film-body">
           <div class="film-title">${esc(f.title)}</div>
           <div class="film-meta">${esc(meta)}</div>
-          ${chipsHtml(f.suggesters)}
         </div>
       </button>
+      <div class="film-foot">
+        ${chipsHtml(f.suggesters)}
+        <button type="button" class="metoo" data-join="${f.id}">＋ Add my name</button>
+      </div>
     </article>`;
 }
 
 function watchedCard(f, i) {
   const date = new Date(f.watchedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return `
-    <article class="film-card" style="animation-delay:${Math.min(i, 12) * 40}ms">
+    <article ${cardIntro(`x${f.id}`, i)}>
       <button class="film-open" data-open="${f.id}" aria-label="More about ${esc(f.title)}">
         <div class="poster">${posterHtml(f, "w185")}</div>
         <div class="film-body">
@@ -205,9 +279,11 @@ function watchedCard(f, i) {
 
 // Grid clicks (open, remove, put back)
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-open],[data-remove],[data-remove-yes],[data-remove-no],[data-unwatch]");
+  const t = e.target.closest("[data-open],[data-remove],[data-remove-yes],[data-remove-no],[data-unwatch],[data-join]");
   if (!t) return;
-  if (t.dataset.open) {
+  if (t.dataset.join) {
+    openJoin(Number(t.dataset.join));
+  } else if (t.dataset.open) {
     const f = state.films.find((x) => x.id === Number(t.dataset.open) || String(x.id) === t.dataset.open);
     if (f) openFilm(f, { winner: false });
   } else if (t.dataset.remove) {
@@ -226,6 +302,84 @@ document.addEventListener("click", async (e) => {
     refresh();
   }
 });
+
+function suggestMessage(status, rawTitle) {
+  const title = `“${rawTitle}”`;
+  return {
+    added: `${title} is on the wheel! 🎄`,
+    joined: `${title} was already on the wheel, so we've added your name to it ✨`,
+    already: `You've already suggested ${title}. Great taste!`,
+    watched: `We've already watched ${title} this Christmas!`,
+  }[status] || "Done!";
+}
+
+// ---------- "Add my name" on a film card ----------
+const joinModal = $("#join-modal");
+
+function openJoin(id) {
+  const f = state.films.find((x) => x.id === id);
+  if (!f || !joinModal) return;
+  state.joinFilmId = id;
+  $("#join-film").innerHTML = `
+    <div class="thumb">${posterHtml(f, "w185")}</div>
+    <div>
+      <div class="p-title">${esc(f.title)}</div>
+      <div class="p-meta">${f.suggesters.length ? `Suggested by ${esc(f.suggesters.join(", "))}` : ""}</div>
+    </div>`;
+  const input = $("#join-name");
+  input.value = localStorage.getItem("wheel-name") || $("#name")?.value.trim() || "";
+  $("#join-error").hidden = true;
+  joinModal.hidden = false;
+  input.focus();
+  input.select();
+}
+
+function closeJoin() {
+  if (!joinModal) return;
+  joinModal.hidden = true;
+  state.joinFilmId = null;
+}
+
+if (joinModal) {
+  joinModal.addEventListener("click", (e) => {
+    if (e.target === joinModal || e.target.closest("[data-close]")) closeJoin();
+  });
+  $("#join-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = state.films.find((x) => x.id === state.joinFilmId);
+    const name = $("#join-name").value.trim();
+    const err = $("#join-error");
+    if (!name) { err.textContent = "Pop your name in first!"; err.hidden = false; return; }
+    if (!f) { closeJoin(); return; }
+    if (f.suggesters.some((s) => s.toLowerCase() === name.toLowerCase())) {
+      closeJoin();
+      toast(suggestMessage("already", f.title));
+      return;
+    }
+    sound.unlock();
+    const btn = $("#join-submit");
+    btn.disabled = true;
+    try {
+      const status = await store.suggest({ ...f.details, tmdbId: f.tmdbId, title: f.title }, name);
+      localStorage.setItem("wheel-name", name);
+      if ($("#name") && !$("#name").value.trim()) $("#name").value = name;
+      const rect = btn.getBoundingClientRect();
+      closeJoin();
+      toast(status === "joined" ? `You're on “${f.title}” now ✨` : suggestMessage(status, f.title));
+      if (status === "joined" || status === "added") {
+        sound.chime();
+        confetti.sparkle(rect.left + rect.width / 2, rect.top);
+      }
+      await refresh();
+    } catch (ex) {
+      console.error(ex);
+      err.textContent = "Couldn't add your name. Please try again.";
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 
 async function guarded(fn, okMsg) {
   try {
@@ -371,14 +525,7 @@ $("#suggest-form").addEventListener("submit", async (e) => {
     try { details = await movies.details(r.tmdbId); }
     catch { details = { tmdbId: r.tmdbId, title: r.title, year: r.year, poster: r.poster, overview: r.overview }; }
     const status = await store.suggest(details, name);
-    const title = `“${r.title}”`;
-    const msg = {
-      added: `${title} is on the wheel! 🎄`,
-      joined: `${title} was already on the wheel, so we've added your name to it ✨`,
-      already: `You've already suggested ${title}. Great taste!`,
-      watched: `We've already watched ${title} this Christmas!`,
-    }[status] || "Done!";
-    toast(msg);
+    toast(suggestMessage(status, r.title));
     if (status === "added" || status === "joined") {
       sound.chime();
       const rect = submitBtn.getBoundingClientRect();
@@ -413,7 +560,8 @@ async function spin() {
   if (!state.admin || state.spinning || !state.wheelFilms.length) return;
   sound.unlock();
   const list = state.wheelFilms;
-  const winner = randomInt(list.length);
+  // Weighted: a film with 3 names has 3 times the chance (and 3 times the slice).
+  const winner = state.weighted ? weightedPick(list.map(votes)) : randomInt(list.length);
   const film = list[winner];
 
   state.spinning = true;
@@ -447,6 +595,16 @@ function randomInt(n) {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
   return a[0] % n;
+}
+
+function weightedPick(weights) {
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = randomInt(total);
+  for (let i = 0; i < weights.length; i++) {
+    if (r < weights[i]) return i;
+    r -= weights[i];
+  }
+  return weights.length - 1;
 }
 
 // ---------- Full-page film view ----------
@@ -602,6 +760,7 @@ $("#login-form").addEventListener("submit", async (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!trailerModal.hidden) closeTrailer();
+  else if (joinModal && !joinModal.hidden) closeJoin();
   else if (!reveal.hidden) closeReveal();
   else if (!loginModal.hidden) loginModal.hidden = true;
 });

@@ -104,7 +104,7 @@
       This site uses the TMDB API but is not endorsed or certified by TMDB.
       UK streaming info from <a href="https://www.justwatch.com/uk" target="_blank" rel="noopener">JustWatch</a>.
     </p>
-    <p class="made">Made with love (and a lot of snow) for the Salih and Spain families. Merry Christmas!</p>
+    <p class="made">Made with love (and a lot of snow and coffee) for my wonderful family. Merry Christmas!</p>
   </footer>
 
   <div class="overlay reveal" id="reveal" role="dialog" aria-modal="true" aria-label="Film details" hidden></div>
@@ -118,6 +118,18 @@
       <label class="field"><span class="field-label">Password</span><input id="login-password" type="password" autocomplete="current-password" required></label>
       <p class="form-error" id="login-error" hidden></p>
       <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+  </div>
+
+  <div class="overlay modal" id="join-modal" role="dialog" aria-modal="true" aria-labelledby="join-heading" hidden>
+    <form class="modal-card card join-card" id="join-form" autocomplete="off" novalidate>
+      <button type="button" class="close-x" data-close aria-label="Close">×</button>
+      <h2 id="join-heading">Me too!</h2>
+      <p class="card-intro">Add your name to this film. More names means a bigger slice when the Wheelmaster turns that on.</p>
+      <div class="picked join-film" id="join-film"></div>
+      <label class="field"><span class="field-label">Your name</span><input id="join-name" type="text" maxlength="40" placeholder="e.g. Nan" autocomplete="given-name" required></label>
+      <p class="form-error" id="join-error" hidden></p>
+      <button type="submit" class="btn btn-primary" id="join-submit"><span>Add my name ✨</span></button>
     </form>
   </div>
 
