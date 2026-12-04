@@ -367,6 +367,13 @@ body.spinning .ticker { color: #fff; }
 /* ---------- Film grids ---------- */
 .films { margin-top: clamp(40px, 6vw, 70px); }
 .films h2 { text-align: center; margin-bottom: 22px; }
+.films-intro { max-width: 36em; margin: -10px auto 24px; text-align: center; color: var(--muted); font-size: .97rem; line-height: 1.5; }
+
+/* Credits tucked behind a small toggle in the footer */
+.credits summary { display: inline-block; cursor: pointer; list-style: none; font-size: .78rem; opacity: .55; text-decoration: underline; text-underline-offset: 3px; }
+.credits summary::-webkit-details-marker { display: none; }
+.credits summary:hover { opacity: .9; }
+.credits p { margin: 8px auto 0; font-size: .8rem; }
 .count { display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 .4em; margin-left: .3em; border-radius: 99px; font-family: var(--body); font-size: .7em; font-weight: 800; color: #061233; background: var(--ice); vertical-align: middle; }
 
 .grid { display: grid; gap: clamp(12px, 2vw, 20px); grid-template-columns: repeat(auto-fit, minmax(150px, 190px)); justify-content: center; }

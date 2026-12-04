@@ -141,6 +141,13 @@ function renderWeightUI() {
   }
   const note = $("#weight-note");
   if (note) note.hidden = !state.weighted;
+  // The "better chance" promise is only true while the Wheelmaster has weighting on.
+  const intro = $("#films-intro");
+  if (intro) {
+    intro.textContent = state.weighted
+      ? "Spotted a film someone else added that you'd love to watch? Give it an upvote! The more votes a film has, the bigger its slice and the better its chance of being picked."
+      : "Spotted a film someone else added that you'd love to watch? Give it an upvote!";
+  }
 }
 
 if ($("#weight-switch")) {
