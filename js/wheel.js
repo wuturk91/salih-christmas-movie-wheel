@@ -1,4 +1,6 @@
 // The spinning wheel: posters on frosty slices, a silver rim of twinkling bulbs.
+import { isLite, onLite } from "./perf.js";
+
 const TAU = Math.PI * 2;
 const SLICE_COLOURS = [
   ["#0f2f6b", "#2d68c9"],
@@ -27,6 +29,7 @@ export class Wheel {
     this.showCounts = false;
 
     new ResizeObserver(() => this.resize()).observe(canvas);
+    onLite(() => this.resize());
     this.resize();
     let prev = performance.now();
     const loop = (now) => {
@@ -46,7 +49,9 @@ export class Wheel {
   resize() {
     const css = this.canvas.clientWidth;
     if (!css) return;
-    const px = Math.round(css * Math.min(devicePixelRatio || 1, 2.5));
+    // Sharp on phones, but never a giant canvas: big TVs redraw it every frame.
+    const dpr = isLite() ? 1.25 : Math.min(devicePixelRatio || 1, 2.5);
+    const px = Math.round(Math.min(css * dpr, 1800));
     if (px === this.size) return;
     this.size = px;
     this.canvas.width = px;

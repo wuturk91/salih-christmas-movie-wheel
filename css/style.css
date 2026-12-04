@@ -120,12 +120,20 @@ a { color: var(--frost); }
   font-weight: 900;
   line-height: 1.02;
   font-size: clamp(2.5rem, 9.5vw, 6.4rem);
-  background: linear-gradient(100deg, #ffffff 0%, #cfe7ff 25%, #ffffff 45%, #b8d8ff 60%, #fff4d6 75%, #ffffff 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text; background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 24px rgba(143, 202, 255, .45)) drop-shadow(0 4px 2px rgba(0, 0, 0, .35));
-  animation: shimmer 7s linear infinite;
+  /* Plain glowing white first: always visible, even where the shimmer isn't supported */
+  color: #fff;
+  text-shadow: 0 0 24px rgba(143, 202, 255, .55), 0 4px 2px rgba(0, 0, 0, .35);
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  html:not(.lite) .title {
+    background: linear-gradient(100deg, #ffffff 0%, #cfe7ff 25%, #ffffff 45%, #b8d8ff 60%, #fff4d6 75%, #ffffff 100%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 0 24px rgba(143, 202, 255, .45)) drop-shadow(0 4px 2px rgba(0, 0, 0, .35));
+    animation: shimmer 7s linear infinite;
+  }
 }
 .title span { display: inline-block; }
 @keyframes shimmer { from { background-position: 0% 0; } to { background-position: -250% 0; } }
@@ -298,11 +306,14 @@ input:focus { border-color: var(--frost); box-shadow: 0 0 0 4px rgba(143, 202, 2
 /* ---------- Wheel ---------- */
 .wheel-section { text-align: center; padding-top: 6px; }
 .wheel-stage { position: relative; display: flex; justify-content: center; padding-top: 22px; }
+/* Width and height are set the same way (not with aspect-ratio, which some TV
+   browsers ignore), so the wheel is always a perfect circle. */
 .wheel-wrap {
   position: relative;
   width: min(92vw, 640px, 72vh);
-  min-width: 260px;
-  aspect-ratio: 1;
+  height: min(92vw, 640px, 72vh);
+  min-width: 260px; min-height: 260px;
+  flex: none;
   border-radius: 50%;
 }
 .wheel-wrap::before {
@@ -317,7 +328,7 @@ body.spinning .wheel-wrap::before { animation-duration: .6s; }
 
 .pointer {
   position: absolute; z-index: 3; left: 50%; top: -3.5%;
-  width: 11%; aspect-ratio: .78;
+  width: 11%; height: 14.1%;
   transform: translateX(-50%); transform-origin: 50% 20%;
   background: linear-gradient(180deg, #ffffff, #cfe6ff 45%, #7fb8f5);
   clip-path: polygon(50% 100%, 6% 22%, 22% 0, 78% 0, 94% 22%);
@@ -328,7 +339,7 @@ body.spinning .wheel-wrap::before { animation-duration: .6s; }
 
 .hub {
   position: absolute; left: 50%; top: 50%; z-index: 2;
-  width: 19%; aspect-ratio: 1;
+  width: 19%; height: 19%;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   border: 3px solid rgba(255, 255, 255, .85);
@@ -576,8 +587,16 @@ body.spinning .ticker { color: #fff; }
 .wheel-page .wheel-section { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; }
 .wheel-page .wheel-stage { flex: 1; min-height: 0; width: 100%; align-items: center; padding-top: clamp(26px, 5vh, 50px); }
 /* Wheel fills whatever space is left above the controls */
-.wheel-page .wheel-wrap { width: min(90vw, calc(100dvh - 300px)); max-width: 980px; min-width: 240px; }
-.wheel-page.is-admin .wheel-wrap { width: min(90vw, calc(100dvh - 340px)); }
+/* Each size is given twice: the vh line is for browsers (many TVs) that don't know dvh. */
+.wheel-page .wheel-wrap {
+  width: min(90vw, calc(100vh - 300px), 980px); height: min(90vw, calc(100vh - 300px), 980px);
+  width: min(90vw, calc(100dvh - 300px), 980px); height: min(90vw, calc(100dvh - 300px), 980px);
+  min-width: 240px; min-height: 240px;
+}
+.wheel-page.is-admin .wheel-wrap {
+  width: min(90vw, calc(100vh - 340px), 980px); height: min(90vw, calc(100vh - 340px), 980px);
+  width: min(90vw, calc(100dvh - 340px), 980px); height: min(90vw, calc(100dvh - 340px), 980px);
+}
 
 /* Weighted wheel: the Wheelmaster's switch, and a note for everyone else */
 .weight-note { margin: 4px 0 0; font-size: .82rem; color: var(--gold); }
@@ -600,9 +619,32 @@ body.spinning .weight-switch { opacity: .5; pointer-events: none; }
 .wheel-page .admin-bar { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
 @media (max-height: 560px) {
   .wp-title .eyebrow { display: none; }
-  .wheel-page .wheel-wrap, .wheel-page.is-admin .wheel-wrap { width: min(94vw, calc(100dvh - 200px)); }
+  .wheel-page .wheel-wrap, .wheel-page.is-admin .wheel-wrap {
+    width: min(94vw, calc(100vh - 200px)); height: min(94vw, calc(100vh - 200px));
+    width: min(94vw, calc(100dvh - 200px)); height: min(94vw, calc(100dvh - 200px));
+  }
   .weight-note { display: none; }
   .wheel-page .spin-note { display: none; }
+}
+
+/* ---------- Lite mode (TVs and slow devices, see js/perf.js) ----------
+   Same scene, minus the effects that are heaviest for a TV's graphics chip:
+   big blurs, blend modes, frosted glass and full-screen animated layers. */
+.lite .aurora { filter: none; mix-blend-mode: normal; animation: none; opacity: .2; }
+.lite .aurora.a3 { display: none; }
+.lite .stars { animation: none; }
+.lite .stars.s2 { opacity: .7; }
+.lite .wheel-wrap::before { animation: none; filter: none; opacity: .8; }
+.lite .btn::after { animation: none; display: none; }
+.lite * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.lite .modal { background: rgba(2, 6, 20, .88); }
+
+/* Big screens (TVs): a little more room so text reads from the sofa */
+@media (min-width: 1600px) and (min-height: 850px) {
+  .wp-name { font-size: 2.3rem; }
+  .wp-title .eyebrow { font-size: .95rem; }
+  .wheel-page .ticker { font-size: 2.3rem; }
+  .wheel-page .spin-note, .wheel-page .admin-bar, .weight-note { font-size: 1.05rem; }
 }
 
 /* ---------- Motion preferences ---------- */

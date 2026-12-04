@@ -5,6 +5,7 @@ import { startSnow } from "./snow.js";
 import { createConfetti } from "./confetti.js";
 import { buildTreeline, startCountdown } from "./decor.js";
 import * as sound from "./audio.js";
+import "./perf.js";
 
 const cfg = window.WHEEL_CONFIG || {};
 const $ = (sel, el = document) => el.querySelector(sel);

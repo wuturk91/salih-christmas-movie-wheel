@@ -1,4 +1,6 @@
 // Gentle falling snow on a full-screen canvas.
+import { isLite, onLite } from "./perf.js";
+
 export function startSnow(canvas) {
   const ctx = canvas.getContext("2d");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -20,20 +22,23 @@ export function startSnow(canvas) {
   };
 
   function resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    // Lite (TVs): draw at 1x, with a few less flakes. Looks the same from the sofa.
+    const dpr = isLite() ? 1 : Math.min(devicePixelRatio || 1, 2);
     w = innerWidth;
     h = innerHeight;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.round(Math.min(240, (w * h) / 7500) * (reduce ? 0.25 : 1));
+    const target = Math.round(Math.min(240, (w * h) / 7500) * (reduce ? 0.25 : isLite() ? 0.6 : 1));
     while (flakes.length < target) flakes.push(make(true));
     flakes.length = target;
   }
 
   let t = 0, last = performance.now();
   function frame(now) {
-    const dt = Math.min(50, now - last) / 16.67;
+    // Move by real time passed, so snow falls at the same speed on slow screens
+    // (the cap only stops a jump after the tab was hidden).
+    const dt = Math.min(120, now - last) / 16.67;
     last = now;
     t += 0.01 * dt;
     gust *= 0.985;
@@ -56,6 +61,7 @@ export function startSnow(canvas) {
   }
 
   addEventListener("resize", resize);
+  onLite(resize);
   resize();
   requestAnimationFrame(frame);
 
