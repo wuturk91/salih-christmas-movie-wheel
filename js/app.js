@@ -257,7 +257,7 @@ function filmCard(f, i) {
       </button>
       <div class="film-foot">
         ${chipsHtml(f.suggesters)}
-        <button type="button" class="metoo" data-join="${f.id}">＋ Add my name</button>
+        <button type="button" class="metoo" data-join="${f.id}">▲ Upvote</button>
       </div>
     </article>`;
 }
@@ -365,7 +365,7 @@ if (joinModal) {
       if ($("#name") && !$("#name").value.trim()) $("#name").value = name;
       const rect = btn.getBoundingClientRect();
       closeJoin();
-      toast(status === "joined" ? `You're on “${f.title}” now ✨` : suggestMessage(status, f.title));
+      toast(status === "joined" ? `You've upvoted “${f.title}” ✨` : suggestMessage(status, f.title));
       if (status === "joined" || status === "added") {
         sound.chime();
         confetti.sparkle(rect.left + rect.width / 2, rect.top);
