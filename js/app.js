@@ -5,7 +5,7 @@ import { startSnow } from "./snow.js";
 import { createConfetti } from "./confetti.js";
 import { buildTreeline, startCountdown } from "./decor.js";
 import * as sound from "./audio.js";
-import "./perf.js";
+import { isLite, onLite } from "./perf.js";
 
 const cfg = window.WHEEL_CONFIG || {};
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -562,6 +562,13 @@ if (IS_WHEEL_PAGE) {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
   if (!document.documentElement.requestFullscreen) $("#fs-btn").hidden = true;
+
+  // TVs: record the spin music as a file ahead of time (see audio.js).
+  // ?audio=file forces this on any device, ?audio=live forces live sound.
+  const audioMode = new URLSearchParams(location.search).get("audio");
+  const prepareMusic = () => setTimeout(() => sound.prepareSpin(SPIN_MS / 1000), 1500);
+  if (audioMode === "file" || (audioMode !== "live" && isLite())) prepareMusic();
+  else if (audioMode !== "live") onLite(prepareMusic);
 }
 
 async function spin() {

@@ -2,34 +2,44 @@
 // "Jingle Bells" (a public domain tune), sleigh bells, a drum roll and a
 // fanfare. No audio files, nothing to license.
 
+//
+// TVs: live synthesis is too much for many TV browsers (they go silent), so
+// in lite mode the spin soundtrack is recorded ahead of time into a normal
+// audio file and played with an <audio> element, which every TV handles.
+
 let ctx = null, master = null, reverbIn = null, noiseBuf = null, lastTick = 0;
+
+// Master volume, reverb and noise for one audio context (live or recording).
+function buildGraph() {
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  comp.connect(ctx.destination);
+  master = ctx.createGain();
+  master.gain.value = 0.85;
+  master.connect(comp);
+
+  const conv = ctx.createConvolver();
+  conv.buffer = impulse(2.6, 2.4);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.32;
+  conv.connect(wet);
+  wet.connect(master);
+  reverbIn = conv;
+
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
 
 function ensure() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.ratio.value = 4;
-    comp.connect(ctx.destination);
-    master = ctx.createGain();
-    master.gain.value = 0.85;
-    master.connect(comp);
-
-    const conv = ctx.createConvolver();
-    conv.buffer = impulse(2.6, 2.4);
-    const wet = ctx.createGain();
-    wet.gain.value = 0.32;
-    conv.connect(wet);
-    wet.connect(master);
-    reverbIn = conv;
-
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    buildGraph();
   }
-  if (ctx.state === "suspended") ctx.resume();
+  if (ctx.state === "suspended" && ctx.resume) ctx.resume();
   return ctx;
 }
 
@@ -183,16 +193,8 @@ function fanfare(t) {
   for (let i = 0; i < 10; i++) sleigh(out, t + 0.45 + i * 0.11, 0.05 * (1 - i / 12));
 }
 
-/** Call from a tap/click so phones allow sound. */
-export function unlock() { ensure(); }
-
-/**
- * Music for the whole spin: Jingle Bells, then a drum roll for the last
- * `rollSeconds`, then the fanfare exactly at `total` seconds.
- */
-export function startSpin(total, rollSeconds = 3.6) {
-  if (!ensure()) return;
-  const t0 = ctx.currentTime + 0.05;
+// The whole spin soundtrack, starting at time t0 on the current context.
+function scheduleSpin(t0, total, rollSeconds) {
   const musicEnd = t0 + total - rollSeconds;
   const music = bus(0.9, true);
   scheduleSong(music, t0, musicEnd + 0.2);
@@ -200,12 +202,99 @@ export function startSpin(total, rollSeconds = 3.6) {
   music.gain.linearRampToValueAtTime(0.0001, musicEnd + 0.15);
   drumRoll(musicEnd - 0.1, t0 + total);
   fanfare(t0 + total);
+  return music;
+}
+
+// ---------- Recorded soundtrack (TVs) ----------
+let recorded = null;   // { total, el } once ready
+let recording = null;  // in progress
+
+/** Record the spin soundtrack in the background so a TV can play it as a file. */
+export function prepareSpin(total, rollSeconds = 3.6) {
+  if (recorded?.total === total || recording) return;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OAC) return;
+  const rate = 44100;
+  const off = new OAC(2, Math.ceil((total + 3.5) * rate), rate);
+
+  // Point the synth at the recorder just long enough to schedule every note.
+  const live = { ctx, master, reverbIn, noiseBuf };
+  try {
+    ctx = off;
+    buildGraph();
+    scheduleSpin(0.05, total, rollSeconds);
+  } finally {
+    ({ ctx, master, reverbIn, noiseBuf } = live);
+  }
+
+  recording = new Promise((resolve, reject) => {
+    off.oncomplete = (e) => resolve(e.renderedBuffer);
+    const p = off.startRendering();
+    if (p && p.then) p.then(resolve, reject);
+  })
+    .then((buf) => {
+      const el = new Audio();
+      el.preload = "auto";
+      el.src = URL.createObjectURL(toWav(buf));
+      el.load();
+      recorded = { total, el };
+    })
+    .catch((e) => console.warn("Couldn't record the spin music", e))
+    .finally(() => { recording = null; });
+}
+
+// 16-bit stereo WAV file from an AudioBuffer.
+function toWav(buf) {
+  const ch = Math.min(2, buf.numberOfChannels);
+  const n = buf.length;
+  const view = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); view.setUint32(4, 36 + n * ch * 2, true); str(8, "WAVE");
+  str(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, ch, true);
+  view.setUint32(24, buf.sampleRate, true); view.setUint32(28, buf.sampleRate * ch * 2, true);
+  view.setUint16(32, ch * 2, true); view.setUint16(34, 16, true);
+  str(36, "data"); view.setUint32(40, n * ch * 2, true);
+  const data = [];
+  for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  let o = 44;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < ch; c++) {
+      const s = Math.max(-1, Math.min(1, data[c][i]));
+      view.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      o += 2;
+    }
+  }
+  return new Blob([view], { type: "audio/wav" });
+}
+
+/** Call from a tap/click so phones allow sound. */
+export function unlock() { ensure(); }
+
+/**
+ * Music for the whole spin: Jingle Bells, then a drum roll for the last
+ * `rollSeconds`, then the fanfare exactly at `total` seconds.
+ * Uses the recorded file when one is ready (TVs), otherwise plays live.
+ */
+export function startSpin(total, rollSeconds = 3.6) {
+  if (recorded?.total === total) {
+    const el = recorded.el;
+    try { el.currentTime = 0; } catch {}
+    const p = el.play();
+    if (p && p.catch) p.catch((e) => { console.warn("Recorded music blocked, playing live", e); playLive(total, rollSeconds); });
+    return;
+  }
+  playLive(total, rollSeconds);
+}
+
+function playLive(total, rollSeconds) {
+  if (!ensure()) return;
+  const music = scheduleSpin(ctx.currentTime + 0.05, total, rollSeconds);
   setTimeout(() => music.disconnect(), (total + 2) * 1000);
 }
 
 /** Tiny click as each slice passes the pointer. */
 export function tick() {
-  if (!ctx) return;
+  if (!ctx || recorded) return; // the recording already has everything it needs
   const t = ctx.currentTime;
   if (t - lastTick < 0.035) return;
   lastTick = t;
